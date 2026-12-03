@@ -29,32 +29,36 @@ class DeleteTaxLiabilityAdjustmentsControllerISpec extends IntegrationBaseSpec {
 
   "Calling the Delete Tax Liability Adjustments endpoint" should {
     "return a 204 status code" when {
-      "a valid request is made" in new Test {
-        override def setupStubs(): StubMapping = {
-          AuditStub.audit()
-          MtdIdLookupStub.ninoFound(nino)
-          AuthStub.authorised()
+      Seq("2026-27" -> "26-27", "2027-28" -> "27-28").foreach { case (year, downstreamYear) =>
+        s"a valid request is made for $year" in new Test {
+          override val taxYear: String       = year
+          override def downstreamUri: String = s"/itsa/income-tax/v1/$downstreamYear/adjustments/tax/$nino"
+          override def setupStubs(): StubMapping = {
+            AuditStub.audit()
+            MtdIdLookupStub.ninoFound(nino)
+            AuthStub.authorised()
 
-          DownstreamStub.onSuccess(
-            method = DownstreamStub.DELETE,
-            uri = downstreamUri,
-            status = NO_CONTENT,
-            body = JsObject.empty
-          )
+            DownstreamStub.onSuccess(
+              method = DownstreamStub.DELETE,
+              uri = downstreamUri,
+              status = NO_CONTENT,
+              body = JsObject.empty
+            )
+          }
+
+          val response: WSResponse = await(request().delete())
+          response.status shouldBe NO_CONTENT
+          response.body shouldBe ""
+          response.header("Content-Type") shouldBe None
+          response.header("X-CorrelationId").nonEmpty shouldBe true
         }
-
-        val response: WSResponse = await(request().delete())
-        response.status shouldBe NO_CONTENT
-        response.body shouldBe ""
-        response.header("Content-Type") shouldBe None
-        response.header("X-CorrelationId").nonEmpty shouldBe true
       }
     }
 
     "return error according to spec" when {
       "validation error" when {
         def validationErrorTest(requestNino: String, requestTaxYear: String, expectedStatus: Int, expectedBody: MtdError): Unit = {
-          s"validation fails with ${expectedBody.code} error" in new Test {
+          s"validation fails with ${expectedBody.code} error for nino $requestNino and tax year $requestTaxYear" in new Test {
             override val nino: String    = requestNino
             override val taxYear: String = requestTaxYear
 
@@ -75,7 +79,8 @@ class DeleteTaxLiabilityAdjustmentsControllerISpec extends IntegrationBaseSpec {
           ("AA1123A", "2026-27", BAD_REQUEST, NinoFormatError),
           ("AA123456A", "invalid", BAD_REQUEST, TaxYearFormatError),
           ("AA123456A", "2025-27", BAD_REQUEST, RuleTaxYearRangeInvalidError),
-          ("AA123456A", "2025-26", BAD_REQUEST, RuleTaxYearNotSupportedError)
+          ("AA123456A", "2025-26", BAD_REQUEST, RuleTaxYearNotSupportedError),
+          ("AA1123A", "invalid", BAD_REQUEST, NinoFormatError)
         )
 
         input.foreach(validationErrorTest.tupled)

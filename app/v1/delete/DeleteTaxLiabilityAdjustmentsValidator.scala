@@ -17,20 +17,17 @@
 package v1.delete
 
 import api.controllers.validators.Validator
-import cats.data.Validated.{Invalid, Valid}
-import v1.delete.def1.Def1_DeleteTaxLiabilityAdjustmentsValidator
+import api.controllers.validators.resolvers.{ResolveDetailedTaxYear, ResolveNino}
+import api.models.domain.TaxYear
+import api.models.errors.MtdError
+import cats.data.Validated
 import v1.delete.model.request.DeleteTaxLiabilityAdjustmentsRequestData
 
-import javax.inject.Singleton
+class DeleteTaxLiabilityAdjustmentsValidator(nino: String, taxYear: String) extends Validator[DeleteTaxLiabilityAdjustmentsRequestData] {
 
-@Singleton
-class DeleteTaxLiabilityAdjustmentsValidatorFactory {
-
-  def validator(nino: String, taxYear: String): Validator[DeleteTaxLiabilityAdjustmentsRequestData] =
-    DeleteTaxLiabilityAdjustmentsSchema.schemaFor(taxYear) match {
-      case Valid(DeleteTaxLiabilityAdjustmentsSchema.Def1) =>
-        new Def1_DeleteTaxLiabilityAdjustmentsValidator(nino, taxYear)
-      case Invalid(errors) => Validator.returningErrors(errors)
+  override def validate: Validated[Seq[MtdError], DeleteTaxLiabilityAdjustmentsRequestData] =
+    ResolveDetailedTaxYear(TaxYear.fromMtd("2026-27")).apply(taxYear).andThen { validTaxYear =>
+      ResolveNino(nino).map(validNino => DeleteTaxLiabilityAdjustmentsRequestData(validNino, validTaxYear))
     }
 
 }

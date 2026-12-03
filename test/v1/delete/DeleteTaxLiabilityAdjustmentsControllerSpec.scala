@@ -24,27 +24,21 @@ import api.models.outcomes.ResponseWrapper
 import play.api.Configuration
 import play.api.libs.json.JsValue
 import play.api.mvc.Result
-import v1.delete.def1.model.request.Def1_DeleteTaxLiabilityAdjustmentsRequestData
 import v1.delete.model.request.DeleteTaxLiabilityAdjustmentsRequestData
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
-class DeleteTaxLiabilityAdjustmentsControllerSpec
-    extends ControllerTestRunner
-    with MockDeleteTaxLiabilityAdjustmentsService
-    with MockDeleteTaxLiabilityAdjustmentsValidatorFactory {
+class DeleteTaxLiabilityAdjustmentsControllerSpec extends ControllerTestRunner with MockDeleteTaxLiabilityAdjustmentsService {
 
   private val taxYear = "2026-27"
 
   protected val requestData: DeleteTaxLiabilityAdjustmentsRequestData =
-    Def1_DeleteTaxLiabilityAdjustmentsRequestData(parsedNino, TaxYear.fromMtd(taxYear))
+    DeleteTaxLiabilityAdjustmentsRequestData(parsedNino, TaxYear.fromMtd(taxYear))
 
   "delete" should {
     "return 204 NO_CONTENT" when {
       "the request is valid" in new Test {
-        willUseValidator(returningSuccess(requestData))
-
         MockDeleteTaxLiabilityAdjustmentsService
           .delete(requestData)
           .returns(Future.successful(Right(ResponseWrapper(correlationId, ()))))
@@ -54,14 +48,12 @@ class DeleteTaxLiabilityAdjustmentsControllerSpec
     }
 
     "return the error as per spec" when {
-      "the parser validation fails" in new Test {
-        willUseValidator(returning(NinoFormatError))
-        runErrorTestWithAudit(NinoFormatError)
+      "the request validation fails" in new Test {
+        override val requestTaxYear: String = "invalid"
+        runErrorTestWithAudit(TaxYearFormatError)
       }
 
       "the service returns an error" in new Test {
-        willUseValidator(returningSuccess(requestData))
-
         MockDeleteTaxLiabilityAdjustmentsService
           .delete(requestData)
           .returns(Future.successful(Left(ErrorWrapper(correlationId, RuleOutsideAmendmentWindowError, None))))
@@ -73,17 +65,18 @@ class DeleteTaxLiabilityAdjustmentsControllerSpec
 
   private trait Test extends ControllerTest with AuditEventChecking[GenericAuditDetail] {
 
+    val requestTaxYear: String = taxYear
+
     val controller: DeleteTaxLiabilityAdjustmentsController = new DeleteTaxLiabilityAdjustmentsController(
       authService = mockEnrolmentsAuthService,
       lookupService = mockMtdIdLookupService,
       service = mockDeleteTaxLiabilityAdjustmentsService,
-      validatorFactory = mockDeleteTaxLiabilityAdjustmentsValidatorFactory,
       auditService = mockAuditService,
       cc = cc,
       idGenerator = mockIdGenerator
     )
 
-    protected def callController(): Future[Result] = controller.delete(validNino, taxYear)(fakeRequest)
+    protected def callController(): Future[Result] = controller.delete(validNino, requestTaxYear)(fakeRequest)
 
     protected def event(auditResponse: AuditResponse, maybeRequestBody: Option[JsValue]): AuditEvent[GenericAuditDetail] =
       AuditEvent(
@@ -93,7 +86,7 @@ class DeleteTaxLiabilityAdjustmentsControllerSpec
           userType = "Individual",
           agentReferenceNumber = None,
           versionNumber = apiVersion.name,
-          params = Map("nino" -> validNino, "taxYear" -> taxYear),
+          params = Map("nino" -> validNino, "taxYear" -> requestTaxYear),
           requestBody = maybeRequestBody,
           `X-CorrelationId` = correlationId,
           auditResponse = auditResponse

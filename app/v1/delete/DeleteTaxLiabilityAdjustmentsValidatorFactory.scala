@@ -19,10 +19,10 @@ package v1.delete
 import api.controllers.validators.Validator
 import v1.delete.model.request.DeleteTaxLiabilityAdjustmentsRequestData
 
-import javax.inject.{Inject, Singleton}
+import javax.inject.Singleton
 
 @Singleton
-class DeleteTaxLiabilityAdjustmentsValidatorFactory @Inject() {
+class DeleteTaxLiabilityAdjustmentsValidatorFactory {
 
   def validator(nino: String, taxYear: String): Validator[DeleteTaxLiabilityAdjustmentsRequestData] =
     new DeleteTaxLiabilityAdjustmentsValidator(nino, taxYear)

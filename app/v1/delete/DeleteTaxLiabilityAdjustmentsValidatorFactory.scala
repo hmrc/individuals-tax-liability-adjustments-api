@@ -17,8 +17,6 @@
 package v1.delete
 
 import api.controllers.validators.Validator
-import cats.data.Validated.{Invalid, Valid}
-import v1.delete.def1.Def1_DeleteTaxLiabilityAdjustmentsValidator
 import v1.delete.model.request.DeleteTaxLiabilityAdjustmentsRequestData
 
 import javax.inject.Singleton
@@ -27,10 +25,6 @@ import javax.inject.Singleton
 class DeleteTaxLiabilityAdjustmentsValidatorFactory {
 
   def validator(nino: String, taxYear: String): Validator[DeleteTaxLiabilityAdjustmentsRequestData] =
-    DeleteTaxLiabilityAdjustmentsSchema.schemaFor(taxYear) match {
-      case Valid(DeleteTaxLiabilityAdjustmentsSchema.Def1) =>
-        new Def1_DeleteTaxLiabilityAdjustmentsValidator(nino, taxYear)
-      case Invalid(errors) => Validator.returningErrors(errors)
-    }
+    new DeleteTaxLiabilityAdjustmentsValidator(nino, taxYear)
 
 }

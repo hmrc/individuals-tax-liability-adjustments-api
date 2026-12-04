@@ -20,7 +20,6 @@ import api.models.domain.{Nino, TaxYear}
 import api.models.errors.*
 import api.models.outcomes.ResponseWrapper
 import api.services.ServiceSpec
-import v1.delete.def1.model.request.Def1_DeleteTaxLiabilityAdjustmentsRequestData
 import v1.delete.model.request.DeleteTaxLiabilityAdjustmentsRequestData
 
 import scala.concurrent.Future
@@ -34,7 +33,7 @@ class DeleteTaxLiabilityAdjustmentsServiceSpec extends ServiceSpec {
     lazy val service = new DeleteTaxLiabilityAdjustmentsService(connector)
   }
 
-  lazy val request: DeleteTaxLiabilityAdjustmentsRequestData = Def1_DeleteTaxLiabilityAdjustmentsRequestData(Nino(nino), TaxYear.fromMtd(taxYear))
+  lazy val request: DeleteTaxLiabilityAdjustmentsRequestData = DeleteTaxLiabilityAdjustmentsRequestData(Nino(nino), TaxYear.fromMtd(taxYear))
 
   "deleteTaxLiabilityAdjustments" should {
     "return a Right" when {

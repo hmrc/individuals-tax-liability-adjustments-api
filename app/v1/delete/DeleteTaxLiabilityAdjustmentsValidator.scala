@@ -14,27 +14,23 @@
  * limitations under the License.
  */
 
-package v1.delete.def1
+package v1.delete
 
 import api.controllers.validators.Validator
-import api.controllers.validators.resolvers.ResolveNino
+import api.controllers.validators.resolvers.{ResolveDetailedTaxYear, ResolveNino}
 import api.models.domain.TaxYear
 import api.models.errors.MtdError
 import cats.data.Validated
-import v1.delete.def1.model.request.Def1_DeleteTaxLiabilityAdjustmentsRequestData
+import cats.implicits.catsSyntaxTuple2Semigroupal
 import v1.delete.model.request.DeleteTaxLiabilityAdjustmentsRequestData
 
-import javax.inject.Inject
+class DeleteTaxLiabilityAdjustmentsValidator(nino: String, taxYear: String) extends Validator[DeleteTaxLiabilityAdjustmentsRequestData] {
 
-class Def1_DeleteTaxLiabilityAdjustmentsValidator @Inject() (nino: String, taxYear: String)
-    extends Validator[DeleteTaxLiabilityAdjustmentsRequestData] {
+  private lazy val resolveTaxYear = ResolveDetailedTaxYear(TaxYear.fromMtd("2026-27"))
 
   override def validate: Validated[Seq[MtdError], DeleteTaxLiabilityAdjustmentsRequestData] =
-    ResolveNino(nino).map { validNino =>
-      Def1_DeleteTaxLiabilityAdjustmentsRequestData(
-        nino = validNino,
-        taxYear = TaxYear.fromMtd(taxYear)
-      )
+    (ResolveNino(nino), resolveTaxYear(taxYear)).mapN { (validNino, validTaxYear) =>
+      DeleteTaxLiabilityAdjustmentsRequestData(validNino, validTaxYear)
     }
 
 }

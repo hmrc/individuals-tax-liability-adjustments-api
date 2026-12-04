@@ -20,7 +20,6 @@ import api.connectors.{ConnectorSpec, DownstreamOutcome}
 import api.models.domain.{Nino, TaxYear}
 import api.models.outcomes.ResponseWrapper
 import uk.gov.hmrc.http.StringContextOps
-import v1.delete.def1.model.request.Def1_DeleteTaxLiabilityAdjustmentsRequestData
 import v1.delete.model.request.DeleteTaxLiabilityAdjustmentsRequestData
 
 import scala.concurrent.Future
@@ -30,7 +29,7 @@ class DeleteTaxLiabilityAdjustmentsConnectorSpec extends ConnectorSpec {
   private val nino: String    = "AA123456A"
   private val taxYear: String = "2026-27"
 
-  lazy val request: DeleteTaxLiabilityAdjustmentsRequestData = Def1_DeleteTaxLiabilityAdjustmentsRequestData(Nino(nino), TaxYear.fromMtd(taxYear))
+  lazy val request: DeleteTaxLiabilityAdjustmentsRequestData = DeleteTaxLiabilityAdjustmentsRequestData(Nino(nino), TaxYear.fromMtd(taxYear))
 
   "deleteTaxLiabilityAdjustments" must {
     "return a success response" in new HipTest with Test {

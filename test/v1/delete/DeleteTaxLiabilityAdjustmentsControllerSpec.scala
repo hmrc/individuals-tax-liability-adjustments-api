@@ -24,7 +24,6 @@ import api.models.outcomes.ResponseWrapper
 import play.api.Configuration
 import play.api.libs.json.JsValue
 import play.api.mvc.Result
-import v1.delete.def1.model.request.Def1_DeleteTaxLiabilityAdjustmentsRequestData
 import v1.delete.model.request.DeleteTaxLiabilityAdjustmentsRequestData
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -38,7 +37,7 @@ class DeleteTaxLiabilityAdjustmentsControllerSpec
   private val taxYear = "2026-27"
 
   protected val requestData: DeleteTaxLiabilityAdjustmentsRequestData =
-    Def1_DeleteTaxLiabilityAdjustmentsRequestData(parsedNino, TaxYear.fromMtd(taxYear))
+    DeleteTaxLiabilityAdjustmentsRequestData(parsedNino, TaxYear.fromMtd(taxYear))
 
   "delete" should {
     "return 204 NO_CONTENT" when {
@@ -54,7 +53,7 @@ class DeleteTaxLiabilityAdjustmentsControllerSpec
     }
 
     "return the error as per spec" when {
-      "the parser validation fails" in new Test {
+      "the request validation fails" in new Test {
         willUseValidator(returning(NinoFormatError))
         runErrorTestWithAudit(NinoFormatError)
       }

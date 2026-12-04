@@ -16,29 +16,29 @@
 
 package v1.delete
 
-import api.controllers.validators.AlwaysErrorsValidator
+import api.models.domain.{Nino, TaxYear}
+import api.models.errors.{NinoFormatError, TaxYearFormatError}
 import api.utils.UnitSpec
-import v1.delete.def1.Def1_DeleteTaxLiabilityAdjustmentsValidator
+import cats.data.Validated.{Invalid, Valid}
+import v1.delete.model.request.DeleteTaxLiabilityAdjustmentsRequestData
 
 class DeleteTaxLiabilityAdjustmentsValidatorFactorySpec extends UnitSpec {
 
-  private def validatorFor(taxYear: String) =
-    new DeleteTaxLiabilityAdjustmentsValidatorFactory().validator(
-      nino = "ignoredNino",
-      taxYear = taxYear
-    )
+  private val factory = new DeleteTaxLiabilityAdjustmentsValidatorFactory()
 
-  "DeleteTaxLiabilityAdjustmentsValidatorFactory" when {
-    "given a request corresponding to a Def1 schema" should {
-      "return a Def1 validator" in {
-        validatorFor("2026-27") shouldBe a[Def1_DeleteTaxLiabilityAdjustmentsValidator]
-      }
+  "validator" should {
+    "return a validator using the supplied nino and tax year" in {
+      val validator = factory.validator("AA123456A", "2027-28")
+
+      validator shouldBe a[DeleteTaxLiabilityAdjustmentsValidator]
+      validator.validate shouldBe Valid(DeleteTaxLiabilityAdjustmentsRequestData(Nino("AA123456A"), TaxYear.fromMtd("2027-28")))
     }
 
-    "given a request where no valid schema could be determined" should {
-      "return a validator returning the errors" in {
-        validatorFor("BAD_TAX_YEAR") shouldBe an[AlwaysErrorsValidator]
-      }
+    "return the same validator for invalid inputs" in {
+      val validator = factory.validator("invalid", "invalid")
+
+      validator shouldBe a[DeleteTaxLiabilityAdjustmentsValidator]
+      validator.validate shouldBe Invalid(Seq(NinoFormatError, TaxYearFormatError))
     }
   }
 

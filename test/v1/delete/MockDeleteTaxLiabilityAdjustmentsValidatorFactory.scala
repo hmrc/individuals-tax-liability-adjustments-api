@@ -25,8 +25,7 @@ trait MockDeleteTaxLiabilityAdjustmentsValidatorFactory extends MockValidatorFac
   val mockDeleteTaxLiabilityAdjustmentsValidatorFactory: DeleteTaxLiabilityAdjustmentsValidatorFactory =
     mock[DeleteTaxLiabilityAdjustmentsValidatorFactory]
 
-  def validator(): CallHandler[Validator[DeleteTaxLiabilityAdjustmentsRequestData]] = {
+  def validator(): CallHandler[Validator[DeleteTaxLiabilityAdjustmentsRequestData]] =
     (mockDeleteTaxLiabilityAdjustmentsValidatorFactory.validator(_: String, _: String)).expects(*, *)
-  }
 
 }

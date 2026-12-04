@@ -30,6 +30,7 @@ import scala.concurrent.ExecutionContext
 class DeleteTaxLiabilityAdjustmentsController @Inject() (val authService: EnrolmentsAuthService,
                                                          val lookupService: MtdIdLookupService,
                                                          service: DeleteTaxLiabilityAdjustmentsService,
+                                                         validatorFactory: DeleteTaxLiabilityAdjustmentsValidatorFactory,
                                                          auditService: AuditService,
                                                          cc: ControllerComponents,
                                                          idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: AppConfig)
@@ -44,7 +45,7 @@ class DeleteTaxLiabilityAdjustmentsController @Inject() (val authService: Enrolm
     authorisedAction(nino).async { implicit request =>
       implicit val ctx: RequestContext = RequestContext.from(idGenerator, endpointLogContext)
 
-      val validator = new DeleteTaxLiabilityAdjustmentsValidator(nino, taxYear)
+      val validator = validatorFactory.validator(nino, taxYear)
 
       val requestHandler =
         RequestHandler

@@ -55,9 +55,9 @@ class DeleteTaxLiabilityAdjustmentsValidatorSpec extends UnitSpec with ScalaChec
       validate("A12344A", "2026-27") shouldBe Invalid(Seq(NinoFormatError))
     }
 
-    "report the tax year error before the nino error" in {
-      validate("A12344A", "invalid") shouldBe Invalid(Seq(TaxYearFormatError))
-      validate("A12344A", "2025-26") shouldBe Invalid(Seq(RuleTaxYearNotSupportedError))
+    "accumulate nino and tax year errors" in {
+      validate("A12344A", "invalid") shouldBe Invalid(Seq(NinoFormatError, TaxYearFormatError))
+      validate("A12344A", "2025-26") shouldBe Invalid(Seq(NinoFormatError, RuleTaxYearNotSupportedError))
     }
   }
 

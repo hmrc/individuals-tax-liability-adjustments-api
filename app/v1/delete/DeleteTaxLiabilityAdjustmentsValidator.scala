@@ -21,13 +21,16 @@ import api.controllers.validators.resolvers.{ResolveDetailedTaxYear, ResolveNino
 import api.models.domain.TaxYear
 import api.models.errors.MtdError
 import cats.data.Validated
+import cats.implicits.catsSyntaxTuple2Semigroupal
 import v1.delete.model.request.DeleteTaxLiabilityAdjustmentsRequestData
 
 class DeleteTaxLiabilityAdjustmentsValidator(nino: String, taxYear: String) extends Validator[DeleteTaxLiabilityAdjustmentsRequestData] {
 
+  private lazy val resolveTaxYear = ResolveDetailedTaxYear(TaxYear.fromMtd("2026-27"))
+
   override def validate: Validated[Seq[MtdError], DeleteTaxLiabilityAdjustmentsRequestData] =
-    ResolveDetailedTaxYear(TaxYear.fromMtd("2026-27")).apply(taxYear).andThen { validTaxYear =>
-      ResolveNino(nino).map(validNino => DeleteTaxLiabilityAdjustmentsRequestData(validNino, validTaxYear))
+    (ResolveNino(nino), resolveTaxYear(taxYear)).mapN { (validNino, validTaxYear) =>
+      DeleteTaxLiabilityAdjustmentsRequestData(validNino, validTaxYear)
     }
 
 }

@@ -17,8 +17,9 @@
 package api.routing
 
 import api.config.MockAppConfig
+import api.controllers.RequestContext.CorrelationIdKey
 import api.models.errors.*
-import api.utils.UnitSpec
+import api.utils.{MockIdGenerator, UnitSpec}
 import org.apache.pekko.actor.ActorSystem
 import org.scalatest.Inside
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
@@ -28,7 +29,7 @@ import play.api.routing.Router
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 
-class VersionRoutingRequestHandlerSpec extends UnitSpec with Inside with MockAppConfig with GuiceOneAppPerSuite {
+class VersionRoutingRequestHandlerSpec extends UnitSpec with Inside with MockAppConfig with MockIdGenerator with GuiceOneAppPerSuite {
   test =>
 
   implicit private val actorSystem: ActorSystem = ActorSystem("test")
@@ -127,6 +128,7 @@ class VersionRoutingRequestHandlerSpec extends UnitSpec with Inside with MockApp
         val result = ea.apply(request)
 
         status(result) shouldBe NOT_ACCEPTABLE
+        header("X-CorrelationId", result) shouldBe Some(correlationId)
         contentAsJson(result) shouldBe InvalidAcceptHeaderError.asJson
       }
     }
@@ -143,8 +145,29 @@ class VersionRoutingRequestHandlerSpec extends UnitSpec with Inside with MockApp
         val result = ea.apply(request)
 
         status(result) shouldBe NOT_FOUND
+        header("X-CorrelationId", result) shouldBe Some(correlationId)
         contentAsJson(result) shouldBe UnsupportedVersionError.asJson
       }
+    }
+  }
+
+  "Attaching correlation ID to the request attribute" should {
+    "store the generated correlation ID to the request before routing" in new Test {
+      val maybeAcceptHeader: Option[String] = Some("application/vnd.hmrc.1.0+json")
+
+      private val capturingRouter = Router.from { case req @ GET(p"/v1") =>
+        req.attrs.get(CorrelationIdKey) shouldBe Some(correlationId)
+        V1Handler
+      }
+
+      override protected val routingMap: VersionRoutingMap = new VersionRoutingMap {
+        override val defaultRouter: Router     = test.defaultRouter
+        override val map: Map[Version, Router] = Map(Version1 -> capturingRouter, Version2 -> v2Router)
+      }
+
+      MockedAppConfig.endpointsEnabled(Version1).returns(true).anyNumberOfTimes()
+
+      requestHandler.routeRequest(buildRequest("/v1")) shouldBe Some(V1Handler)
     }
   }
 
@@ -152,14 +175,27 @@ class VersionRoutingRequestHandlerSpec extends UnitSpec with Inside with MockApp
 
     protected def maybeAcceptHeader: Option[String]
 
+    protected val correlationId: String = "test-correlation-id"
+
     private val httpConfiguration = HttpConfiguration("context")
     private val errorHandler      = mock[HttpErrorHandler]
     private val filters           = mock[HttpFilters]
 
     (() => filters.filters).stubs().returns(Nil)
 
-    protected val requestHandler: VersionRoutingRequestHandler =
-      new VersionRoutingRequestHandler(routingMap, errorHandler, httpConfiguration, mockAppConfig, filters, action)
+    MockedIdGenerator.generateCorrelationId.returns(correlationId).anyNumberOfTimes()
+
+    protected val routingMap: VersionRoutingMap = test.routingMap
+
+    protected lazy val requestHandler: VersionRoutingRequestHandler = new VersionRoutingRequestHandler(
+      versionRoutingMap = routingMap,
+      errorHandler = errorHandler,
+      httpConfiguration = httpConfiguration,
+      config = mockAppConfig,
+      filters = filters,
+      action = action,
+      idGenerator = mockIdGenerator
+    )
 
     protected def buildRequest(path: String): RequestHeader =
       maybeAcceptHeader

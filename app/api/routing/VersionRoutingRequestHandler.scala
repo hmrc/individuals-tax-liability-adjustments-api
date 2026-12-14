@@ -51,21 +51,25 @@ class VersionRoutingRequestHandler @Inject() (versionRoutingMap: VersionRoutingM
   private def invalidAcceptHeaderError(implicit correlationId: String): Action[AnyContent] =
     action(Results.NotAcceptable(InvalidAcceptHeaderError.asJson).withStandardApiHeaders(correlationId))
 
-  override def routeRequest(request: RequestHeader): Option[Handler] = {
-    implicit val correlationId: String = idGenerator.generateCorrelationId
-
+  override def handlerForRequest(request: RequestHeader): (RequestHeader, Handler) = {
+    val correlationId: String                   = idGenerator.generateCorrelationId
     val requestWithCorrelationId: RequestHeader = request.addAttr(CorrelationIdKey, correlationId)
+    super.handlerForRequest(requestWithCorrelationId)
+  }
 
-    def documentHandler: Option[Handler] = routeWith(versionRoutingMap.defaultRouter)(requestWithCorrelationId)
+  override def routeRequest(request: RequestHeader): Option[Handler] = {
+    implicit val correlationId: String = request.attrs.get(CorrelationIdKey).getOrElse(idGenerator.generateCorrelationId)
+
+    def documentHandler: Option[Handler] = routeWith(versionRoutingMap.defaultRouter)(request)
 
     def apiHandler: Option[Handler] =
-      Versions.getFromRequest(requestWithCorrelationId) match {
+      Versions.getFromRequest(request) match {
         case Left(InvalidHeader)   => Some(invalidAcceptHeaderError)
         case Left(VersionNotFound) => Some(unsupportedVersionAction)
         case Right(version) =>
           versionRoutingMap.versionRouter(version) match {
             case Some(versionRouter) if config.endpointsEnabled(version) =>
-              routeWith(versionRouter)(requestWithCorrelationId)
+              routeWith(versionRouter)(request)
             case _ =>
               Some(unsupportedVersionAction)
           }

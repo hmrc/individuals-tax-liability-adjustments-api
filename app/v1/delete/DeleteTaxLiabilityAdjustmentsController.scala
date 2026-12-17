@@ -33,7 +33,7 @@ class DeleteTaxLiabilityAdjustmentsController @Inject() (val authService: Enrolm
                                                          validatorFactory: DeleteTaxLiabilityAdjustmentsValidatorFactory,
                                                          auditService: AuditService,
                                                          cc: ControllerComponents,
-                                                         idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: AppConfig)
+                                                         val idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: AppConfig)
     extends AuthorisedController(cc) {
 
   override val endpointName: String = "delete-tax-liability-adjustments"

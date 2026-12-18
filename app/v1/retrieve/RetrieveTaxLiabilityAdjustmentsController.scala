@@ -31,7 +31,7 @@ class RetrieveTaxLiabilityAdjustmentsController @Inject() (val authService: Enro
                                                            validatorFactory: RetrieveTaxLiabilityAdjustmentsValidatorFactory,
                                                            service: RetrieveTaxLiabilityAdjustmentsService,
                                                            cc: ControllerComponents,
-                                                           idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: AppConfig)
+                                                           val idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: AppConfig)
     extends AuthorisedController(cc) {
 
   override val endpointName: String = "retrieve-tax-liability-adjustments"

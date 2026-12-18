@@ -35,7 +35,7 @@ class CreateAmendTaxLiabilityAdjustmentsController @Inject(
     validatorFactory: CreateAmendTaxLiabilityAdjustmentsValidatorFactory,
     auditService: AuditService,
     cc: ControllerComponents,
-    idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: AppConfig)
+    val idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: AppConfig)
   extends AuthorisedController(cc) {
   
   override val endpointName: String = "create-amend-tax-liability-adjustments"
